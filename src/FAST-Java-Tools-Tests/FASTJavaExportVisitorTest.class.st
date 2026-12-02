@@ -507,8 +507,8 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaBreakStatementWithALabel [
 
 	self export: ast equals: 'void mth() {
   loop:  while (true) {
-      break loop;
-    }
+    break loop;
+  }
 }
 '
 ]
@@ -861,8 +861,8 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaContinueStatementWithALabel [
 
 	self export: ast equals: 'void mth() {
   loop:  while (true) {
-      continue loop;
-    }
+    continue loop;
+  }
 }
 '
 ]
@@ -878,6 +878,18 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaDoWhile [
   }
   while (1==1);
 }
+'
+]
+
+{ #category : 'test from source code' }
+FASTJavaExportVisitorTest >> testVisitFASTJavaDoWhileWithAStatementThatIsNotABlock [
+
+	| ast |
+	ast := self methodAST: 'void mth() { do a(); while (b); }'.
+
+	self export: ast statements first equals: 'do 
+  a();
+while (b);
 '
 ]
 
@@ -1285,7 +1297,7 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaForEachWithAVariableWithModifiers 
 	expr := self methodAST: 'void mth() { for (@SuppressWarnings("each") final String w : words) { } }'.
 
 	self export: expr statements first equals: 'for (@SuppressWarnings("each") final String w : words) {
-  }
+}
 '
 ]
 
@@ -1300,9 +1312,9 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaForLoopBlockStatement [
 }'.
 
 	self export: expr statements first equals: 'for (int i = 0; i<=10; i++) {
-    i = 0;
-    j = 0;
-  }
+  i = 0;
+  j = 0;
+}
 '
 ]
 
@@ -1361,7 +1373,7 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaForLoopWithAVariableWithModifiers 
 	expr := self methodAST: 'public void mth() { for (@SuppressWarnings("unchecked") final int i = 0; i<=10; i++) { } }'.
 
 	self export: expr statements first equals: 'for (@SuppressWarnings("unchecked") final int i = 0; i<=10; i++) {
-  }
+}
 '
 ]
 
@@ -1389,6 +1401,23 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaFullyQualifiedName [
 
 	self export: ast equals: 'java.lang.String method() {
 }
+'
+]
+
+{ #category : 'test from source code' }
+FASTJavaExportVisitorTest >> testVisitFASTJavaIfWithStatementsThatAreNotBlocks [
+	"A body that is not a block goes on the next line, one level in, as a loop's does. An
+	else if stays on the line of its else, so that a chain of them does not drift right."
+
+	| ast |
+	ast := self methodAST: 'void mth() { if (a) b(); else if (c) d(); else e(); }'.
+
+	self export: ast statements first equals: 'if (a) 
+  b();
+else if (c) 
+  d();
+else 
+  e();
 '
 ]
 
@@ -2513,7 +2542,7 @@ FASTJavaExportVisitorTest >> testVisitFASTJavaTestOnCharacter [
 	ast := self methodAST: 'void mth() { if ( a == ''A'') ; }'.
 
 	self export: ast statements first equals: 'if (a==''A'') 
-;
+  ;
 '
 ]
 
