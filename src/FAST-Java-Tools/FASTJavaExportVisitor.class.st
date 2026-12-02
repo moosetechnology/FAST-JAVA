@@ -368,17 +368,18 @@ FASTJavaExportVisitor >> visitFASTJavaAssignmentExpression: aFASTJavaAssignmentE
 
 { #category : 'visiting statement' }
 FASTJavaExportVisitor >> visitFASTJavaBlockOrStatement: aFASTJavaStatement [
-	"for 'then' and 'else' parts of the if-statement,
-	if it's a simple statement (not a block), go to next line and indent
-	Not very elegant solution but simple.
+	"The body of an if, an else or a loop. A braced block opens on the line of the statement
+	and closes at its level; any other statement goes on the next line, one level in.
 	A case statement answers isStatementBlock as well, holding statements of its own, so
-	the class is what is asked for here: only a braced block writes no newline.
+	the class is what is asked for here.
 	The statement writes its own comments."
-	(aFASTJavaStatement isKindOf: FASTJavaStatementBlock)
-	ifFalse: [ self newLine ].
 
-	aFASTJavaStatement accept: self
-
+	(aFASTJavaStatement isKindOf: FASTJavaStatementBlock) ifTrue: [
+		^ aFASTJavaStatement accept: self ].
+	self newLine.
+	self indent.
+	aFASTJavaStatement accept: self.
+	self unindent
 ]
 
 { #category : 'generated' }
@@ -628,7 +629,7 @@ FASTJavaExportVisitor >> visitFASTJavaDimensionExpression: aFASTJavaDimensionExp
 FASTJavaExportVisitor >> visitFASTJavaDoWhileStatement: aFASTJavaDoWhileStatement [
 	self checkForComments: aFASTJavaDoWhileStatement andDo: [
 		self indented: 'do '.
-		aFASTJavaDoWhileStatement body accept: self.
+		self visitFASTJavaBlockOrStatement: aFASTJavaDoWhileStatement body.
 		self indented: 'while ('.
 		aFASTJavaDoWhileStatement condition accept: self.
 		self
@@ -665,9 +666,15 @@ FASTJavaExportVisitor >> visitFASTJavaElementValuePair: aFASTJavaElementValuePai
 
 { #category : 'visiting statement' }
 FASTJavaExportVisitor >> visitFASTJavaElsePartStatement: aFASTJavaStatement [
+	"An else if stays on the line of its else, at the level of the first if, so that a chain
+	of them does not drift right. One with comments of its own goes on the next line, where
+	it writes them."
+
 	aFASTJavaStatement ifNil: [ ^self ].
 	self indented: 'else '.
-	self visitFASTJavaBlockOrStatement: aFASTJavaStatement
+	((aFASTJavaStatement isKindOf: FASTJavaIfStatement) and: [ aFASTJavaStatement hasComments not ])
+		ifTrue: [ self writeIfStatement: aFASTJavaStatement ]
+		ifFalse: [ self visitFASTJavaBlockOrStatement: aFASTJavaStatement ]
 ]
 
 { #category : 'visiting' }
@@ -797,9 +804,7 @@ FASTJavaExportVisitor >> visitFASTJavaForEachStatement: aFASTJavaForEachStatemen
 		self unindented: ' : '.
 		aFASTJavaForEachStatement list accept: self.
 		self unindented: ') '.
-		self indent.
 		self visitFASTJavaBlockOrStatement: aFASTJavaForEachStatement body.
-		self unindent.
 ]
 ]
 
@@ -817,9 +822,7 @@ FASTJavaExportVisitor >> visitFASTJavaForStatement: aFASTJavaForStatement [
 
 			self unindented: ') '.
 
-			self indent.
-			self visitFASTJavaBlockOrStatement: aFASTJavaForStatement body.
-			self unindent
+			self visitFASTJavaBlockOrStatement: aFASTJavaForStatement body
 		]
 ]
 
@@ -873,13 +876,8 @@ FASTJavaExportVisitor >> visitFASTJavaForStatementPart: aFASTJavaStatement [
 { #category : 'visiting statement' }
 FASTJavaExportVisitor >> visitFASTJavaIfStatement: aFASTJavaIfStatement [
 	self checkForComments: aFASTJavaIfStatement andDo: [
-	self indented: 'if ('.
-	aFASTJavaIfStatement condition accept: self.
-	self unindented: ') '.
-	self visitFASTJavaThenPartStatement: aFASTJavaIfStatement thenPart.
-	self visitFASTJavaElsePartStatement: aFASTJavaIfStatement elsePart
-]
-
+		self outputIndentPrefix.
+		self writeIfStatement: aFASTJavaIfStatement ]
 ]
 
 { #category : 'visiting statement' }
@@ -1810,11 +1808,8 @@ FASTJavaExportVisitor >> visitFASTJavaWhileStatement: aFASTJavaWhileStatement [
 		self indented: 'while ('.
 		aFASTJavaWhileStatement condition accept: self.
 		self unindented: ') '.
-		self indent.
 		self visitFASTJavaBlockOrStatement: aFASTJavaWhileStatement body.
-		self unindent.
 ]
-
 ]
 
 { #category : 'visiting statement' }
@@ -1881,6 +1876,17 @@ FASTJavaExportVisitor >> visitTryResources: tryResources trailingSemicolon: aBoo
 	self unindented: ') '.
 
 	indentLevel := tmpIndent
+]
+
+{ #category : 'visiting statement' }
+FASTJavaExportVisitor >> writeIfStatement: aFASTJavaIfStatement [
+	"From the keyword on, so that an else if writes it after its else."
+
+	self unindented: 'if ('.
+	aFASTJavaIfStatement condition accept: self.
+	self unindented: ') '.
+	self visitFASTJavaThenPartStatement: aFASTJavaIfStatement thenPart.
+	self visitFASTJavaElsePartStatement: aFASTJavaIfStatement elsePart
 ]
 
 { #category : 'visiting' }
